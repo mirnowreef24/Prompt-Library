@@ -1,0 +1,254 @@
+# Iterative Prompting
+
+## The idea
+
+You'll rarely write the perfect prompt on the first try. You improve it step by step, the way you'd redraft an essay.
+
+## The loop
+
+1. Write a prompt
+2. Look at the output
+3. Work out why it isn't quite right (too long? wrong focus? wrong format?)
+4. Change the prompt and try again
+
+## Worked example: product description
+
+**Try 1**: too long and wordy
+```
+Write a product description for this chair based on the technical specs below.
+
+Specs: ```{specs}```
+```
+
+**Try 2**: limit the length
+```
+Write a product description for this chair based on the technical specs below.
+Use at most 50 words.
+
+Specs: ```{specs}```
+```
+
+**Try 3**: set the audience and focus
+```
+Write a product description for this chair based on the technical specs below.
+The description is for furniture retailers, so focus on materials and build quality.
+Use at most 50 words.
+
+Specs: ```{specs}```
+```
+
+**Try 4**: add structure
+```
+Write a product description for this chair based on the technical specs below.
+The description is for furniture retailers, so focus on materials and build quality.
+Use at most 50 words.
+After the description, add a table of the product's dimensions with two columns:
+dimension name and measurement in inches.
+
+Specs: ```{specs}```
+```
+
+## Reusable template
+
+```
+Task: {what you want}
+Audience: {who it's for}
+Focus on: {key aspects}
+Length: {limit}
+Format: {paragraph / bullets / table / JSON}
+
+Input: ```{text}```
+```
+
+## Key point
+
+A good process matters more than a perfect first prompt. Skill in prompting comes from testing and refining.
+
+# Inferring
+
+## The idea
+
+You ask the model to *analyse* text and pull out meaning that isn't stated directly, such as labels, feelings, topics and names. One model can handle many analysis tasks just by changing the prompt, without training a separate system for each one.
+
+## Common tasks
+
+| Task | Example prompt | Output |
+|---|---|---|
+| Sentiment | "Is this review positive or negative?" | Positive |
+| Emotions | "List up to 5 emotions the writer expresses" | satisfied, grateful, mildly disappointed |
+| Detect anger | "Is the customer angry? Answer yes/no" | No |
+| Extract info | "Identify the product and brand" | Lamp, Lumina |
+| Topics | "What 5 topics does this article cover?" | government, NASA, employees, survey… |
+| Topic detection | "Does this text mention NASA? Answer 1 or 0" | NASA: 1 |
+
+## Prompts
+
+### Sentiment
+```
+What is the sentiment of the following product review, delimited with triple backticks?
+Give your answer as a single word, either "positive" or "negative".
+
+Review: ```{review}```
+```
+
+### Emotions
+```
+Identify a list of emotions that the writer of the following review is expressing.
+Include no more than five items. Format your answer as a list of lower-case words
+separated by commas.
+
+Review: ```{review}```
+```
+
+### Anger detection
+```
+Is the writer of the following review expressing anger?
+Answer "yes" or "no".
+
+Review: ```{review}```
+```
+
+### Extract product and brand
+```
+Identify the following items from the review text:
+- Item purchased by the reviewer
+- Company that made the item
+
+Format your response as a JSON object with "Item" and "Brand" as the keys.
+If the information isn't present, use "unknown" as the value.
+
+Review: ```{review}```
+```
+
+### Several tasks at once
+```
+Identify the following items from the review text:
+- Sentiment (positive or negative)
+- Is the reviewer expressing anger? (true or false)
+- Item purchased by the reviewer
+- Company that made the item
+
+Format your response as a JSON object with "Sentiment", "Anger", "Item" and "Brand"
+as the keys. Format the Anger value as a boolean. Keep answers short.
+
+Review: ```{review}```
+```
+
+### Topic extraction
+```
+Determine five topics that are being discussed in the following text,
+delimited by triple backticks. Make each item one or two words long.
+Format your response as a list of items separated by commas.
+
+Text: ```{text}```
+```
+
+### Topic detection (zero-shot classification)
+```
+Determine whether each item in the following list of topics is a topic
+in the text below, delimited with triple backticks.
+
+Give your answer as a JSON object with each topic as a key and 0 or 1 as the value.
+
+List of topics: {topic_list}
+
+Text: ```{text}```
+```
+
+## Tip
+
+Ask for structured output (JSON) so the results are easy to use in code or a spreadsheet.
+
+# Summarising
+
+## The idea
+
+You ask the model to shorten a long text, and you steer *what kind* of summary you get.
+
+## Ways to control it
+
+- **Length**: "in 30 words", "in 3 bullet points"
+- **Focus**: "focus on delivery and shipping", "focus on price"
+- **Summarise vs extract**: a *summary* condenses everything; *extracting* pulls out only the relevant facts
+
+## Prompts
+
+### General summary with a length limit
+```
+Summarise the review below, delimited by triple backticks, in at most 30 words.
+
+Review: ```{review}```
+```
+
+### Focused summary (shipping)
+```
+Summarise the review below, delimited by triple backticks, in at most 30 words,
+focusing on anything that mentions shipping and delivery of the product.
+
+Review: ```{review}```
+```
+
+### Focused summary (price)
+```
+Summarise the review below, delimited by triple backticks, in at most 30 words,
+focusing on anything that mentions the price and perceived value.
+
+Review: ```{review}```
+```
+
+### Extract instead of summarise
+```
+From the review below, delimited by triple backticks, extract only the information
+relevant to shipping and delivery. Limit to 30 words.
+
+Review: ```{review}```
+```
+
+### Summarise many texts in a loop (Python sketch)
+```python
+reviews = [review_1, review_2, review_3]
+
+for i, review in enumerate(reviews):
+    prompt = f"""
+    Summarise the product review below, delimited by triple backticks,
+    in at most 20 words.
+
+    Review: ```{review}```
+    """
+    response = get_completion(prompt)
+    print(i, response)
+```
+
+## Example output
+
+A long customer review of a toy panda:
+- *General*: "Customer liked the soft panda, but it was smaller than expected and arrived a day early."
+- *Shipping*: "Arrived a day earlier than expected."
+- *Price*: "Felt slightly overpriced for its size."
+
+# Prompt Library
+
+A collection of prompt-engineering techniques with explanations and reusable prompt templates.
+
+## Contents
+
+| Technique | What it does | File |
+|---|---|---|
+| Iterative prompting | Improve a prompt step by step until the output is right | [prompts/01-iterative-prompting.md](prompts/01-iterative-prompting.md) |
+| Summarising | Shorten text, with control over length and focus | [prompts/02-summarising.md](prompts/02-summarising.md) |
+| Inferring | Analyse text for sentiment, emotions, topics and facts | [prompts/03-inferring.md](prompts/03-inferring.md) |
+
+## Quick way to remember them
+
+- **Iterative**: *how* you build a good prompt (refine, refine, refine)
+- **Summarising**: making text *shorter*
+- **Inferring**: *understanding* text (feelings, topics, facts)
+
+## General tips
+
+- Use delimiters (such as triple backticks ```) to mark off the text the model should work on.
+- Ask for structured output (JSON, tables, bullet points) when you'll reuse the results.
+- Be specific about length, audience and focus.
+- Expect to iterate, because the first prompt is rarely the best one.
+
+Related techniques to add later: **Transforming** (translation, tone, format conversion) and **Expanding** (turning short input into longer text).
